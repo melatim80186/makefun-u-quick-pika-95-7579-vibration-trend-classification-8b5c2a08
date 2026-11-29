@@ -1,27 +1,20 @@
-from statistics import median as M
-import json,math,os
-def c(t,v):
- a=[i for i,x in enumerate(v)if x>.3*M(v)]
- if len(a)<15:return'insufficient_data',None
- T=[t[i]for i in a]
- if T[-1]-T[0]<14:return'insufficient_data',None
- y=[math.log(v[i])for i in a];m=len(y)
- S=[M(y[max(0,i-3):i+4])for i in range(m)]
- b=M(y[:20]);e=max(S)-b
- if e<.15:return'no_change',None
- g=M([abs(z-b)for z in y[:20]])
- h=b+min(max(.05,2.96*g),.5*e)
- o=next((j for j in range(6,m-1)if S[j]>h<S[j+1]and M(S[j:j+8])>h),0)
- if not o:return'no_change',None
- n=T[o]
- if T[-1]-n<14:return'no_change',None
- p=y[o:];k=len(p)//3 or 1;l=M(p[-k:])
- r='step_stable'
- if l-M(p[:k])>.7:r='sustained_rise'
- if max(p)-l>.5:r='spike_recovery'
- return r,n
-E=os.getenv;I=E('MAKEFUN_INPUT_DIR')or'/input';O=E('MAKEFUN_OUTPUT_DIR')or'/output'
-os.makedirs(O,511,1)
-for f in os.listdir(I):
- if'.in'in f:
-  d=json.load(open(I+'/'+f));l,n=c(*d.values());json.dump({'label':l,'onset_time':n},open(O+'/'+f[:-2]+'out','w'))
+import json,os,math
+from statistics import median as m
+U="insufficient_data";N="no_change"
+def solve(d):
+ T=d["timestamps"];V=d["values"];M=m(V);A=[i for i,v in enumerate(V)if v>.3*M];L=[math.log(V[i]) for i in A]
+ if len(A)<15 or T[A[-1]]-T[A[0]]<14:return U,None
+ b=m(L[:20]);W=max(L[20:]or L);e=W-b
+ h=b+max(.1,min(.25,e/2))
+ for i in range(10,len(L)-1):
+  if L[i]>h and L[i+1]>h and m(L[i:i+8])>h:break
+ else:return N,None
+ if T[A[-1]]-T[A[i]]<7:return U,None
+ t=(T[A[i-1]]+T[A[i]])/2;D=W-L[-1];c=(i+len(L))//2
+ if D>.15 and D>.65*e:return"spike_recovery",t
+ if m(L[-5:])-m(L[c-2:c+3])>.1:return"sustained_rise",t
+ return"step_stable",t
+if __name__=="__main__":
+ I=os.getenv("MAKEFUN_INPUT_DIR");O=os.getenv("MAKEFUN_OUTPUT_DIR")
+ for f in os.listdir(I):
+  l,t=solve(json.load(open(I+"/"+f)));open(O+"/"+f[:-3]+".out","w").write(json.dumps({"label":l,"onset_time":t}))
